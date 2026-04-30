@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CoolTech | Rider Portal</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root {
+            --rider-teal: #00695c;
+            --rider-dark: #004d40;
+            --accent-gold: #ffc107;
+            --light-bg: #f4f7f6;
+        }
+
+        body {
+            margin: 0;
+            font-family: 'Segoe UI', sans-serif;
+            background-color: var(--light-bg);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .rider-container {
+            width: 90%;
+            max-width: 500px;
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        }
+
+        .rider-header {
+            text-align: center;
+            margin-bottom: 25px;
+        }
+
+        .rider-header i {
+            font-size: 3rem;
+            color: var(--rider-teal);
+            margin-bottom: 10px;
+        }
+
+        .rider-header h2 {
+            margin: 0;
+            color: var(--rider-dark);
+        }
+
+        .search-box {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            outline: none;
+            font-size: 16px;
+        }
+
+        input[type="text"]:focus {
+            border-color: var(--rider-teal);
+        }
+
+        .btn-search {
+            background: var(--rider-teal);
+            color: white;
+            border: none;
+            padding: 0 20px;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        .order-card {
+            display: none;
+            border-top: 2px solid #eee;
+            padding-top: 20px;
+            animation: fadeIn 0.4s ease;
+        }
+
+        .info-row {
+            margin-bottom: 15px;
+        }
+
+        .info-label {
+            font-size: 12px;
+            color: #777;
+            text-transform: uppercase;
+            font-weight: bold;
+        }
+
+        .info-value {
+            font-size: 16px;
+            color: #333;
+            margin-top: 4px;
+        }
+
+        .btn-complete {
+            width: 100%;
+            background: #28a745;
+            color: white;
+            border: none;
+            padding: 15px;
+            border-radius: 8px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .btn-complete:hover {
+            background: #218838;
+        }
+
+        .status-msg {
+            text-align: center;
+            padding: 10px;
+            border-radius: 5px;
+            margin-top: 15px;
+            display: none;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="rider-container">
+        <div class="rider-header">
+            <i class="fas fa-motorcycle"></i>
+            <h2>Rider Delivery Portal</h2>
+        </div>
+
+        <div class="search-box">
+            <input type="text" id="orderSearchInput" placeholder="Enter Order ID (e.g. 12345)">
+            <button class="btn-search" onclick="searchOrder()"><i class="fas fa-search"></i></button>
+        </div>
+
+        <div id="statusMsg" class="status-msg"></div>
+
+        <div id="orderResultCard" class="order-card">
+            <div class="info-row">
+                <div class="info-label">Order ID</div>
+                <div class="info-value"><b id="displayOrderID"></b></div>
+            </div>
+
+            <div class="info-row">
+                <div class="info-label">Customer Name</div>
+                <div class="info-value" id="displayCustName"></div>
+            </div>
+
+            <div class="info-row">
+                <div class="info-label">Delivery Address</div>
+                <div class="info-value" id="displayAddress" style="color: #d32f2f; font-weight: bold;"></div>
+            </div>
+
+            <div class="info-row">
+                <div class="info-label">Items</div>
+                <div class="info-value" id="displayItems"></div>
+            </div>
+
+            <button class="btn-complete" onclick="markAsComplete()">
+                <i class="fas fa-check-circle"></i> DELIVERY COMPLETE
+            </button>
+        </div>
+    </div>
+
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
+
+    <script>
+        // Use the same Firebase config as your Admin page
+        const firebaseConfig = {
+            apiKey: "AIzaSyAvVse0sIm90wtTzs70zhpWEeS4iD5BDow",
+            authDomain: "cooltech-c1660.firebaseapp.com",
+            projectId: "cooltech-c1660",
+            storageBucket: "cooltech-c1660.firebasestorage.app",
+            messagingSenderId: "825947768486",
+            appId: "1:825947768486:web:84b0c7693325df659c9667",
+            databaseURL: "https://cooltech-c1660-default-rtdb.firebaseio.com"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+
+        let currentOrderKey = null;
+        let currentOrderData = null;
+
+        function showMessage(text, isError = false) {
+            const msg = document.getElementById('statusMsg');
+            msg.innerText = text;
+            msg.style.display = 'block';
+            msg.style.backgroundColor = isError ? '#f8d7da' : '#d4edda';
+            msg.style.color = isError ? '#721c24' : '#155724';
+        }
+
+        function searchOrder() {
+            const input = document.getElementById('orderSearchInput').value.trim();
+            const card = document.getElementById('orderResultCard');
+            const msg = document.getElementById('statusMsg');
+            
+            if(!input) return;
+
+            msg.style.display = 'none';
+            card.style.display = 'none';
+
+            // Search in active orders
+            db.ref('orders').once('value', snap => {
+                const orders = snap.val();
+                let found = false;
+
+                if(orders) {
+                    Object.keys(orders).forEach(key => {
+                        // Check if input matches orderID
+                        if(orders[key].orderID == input) {
+                            found = true;
+                            currentOrderKey = key;
+                            currentOrderData = orders[key];
+                            
+                            document.getElementById('displayOrderID').innerText = "#" + orders[key].orderID;
+                            document.getElementById('displayCustName').innerText = orders[key].userName || "Guest Customer";
+                            document.getElementById('displayAddress').innerText = orders[key].address || "No Address Provided";
+                            document.getElementById('displayItems').innerText = orders[key].items;
+                            
+                            card.style.display = 'block';
+                        }
+                    });
+                }
+
+                if(!found) {
+                    showMessage("Order not found or already completed.", true);
+                }
+            });
+        }
+
+        function markAsComplete() {
+            if(!currentOrderKey || !currentOrderData) return;
+
+            if(confirm("Confirm delivery completion?")) {
+                const updatedData = { ...currentOrderData };
+                updatedData.status = "Completed";
+                updatedData.completedDate = new Date().toLocaleString();
+
+                // 1. Add to history
+                db.ref('history').push(updatedData).then(() => {
+                    // 2. Remove from active orders
+                    return db.ref('orders/' + currentOrderKey).remove();
+                }).then(() => {
+                    showMessage("Delivery Marked as Complete!");
+                    document.getElementById('orderResultCard').style.display = 'none';
+                    document.getElementById('orderSearchInput').value = "";
+                }).catch(err => {
+                    alert("Error updating order: " + err.message);
+                });
+            }
+        }
+    </script>
+</body>
+</html>

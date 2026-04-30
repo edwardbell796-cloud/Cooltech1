@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CoolTech | Trader Since 1989</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root { --dark-teal: #004d40; --mid-teal: #00695c; --white: #ffffff; --nav-width: 220px; }
+        body { margin: 0; font-family: sans-serif; background: #f4f4f4; color: #333; display: flex; overflow-x: hidden; }
+
+        /* Sidebar Navigation */
+        .side-nav { width: var(--nav-width); background: var(--dark-teal); color: white; height: 100vh; position: fixed; left: 0; top: 0; display: flex; flex-direction: column; padding-top: 60px; z-index: 1000; transition: transform 0.3s ease; }
+        .side-nav.hidden { transform: translateX(-100%); }
+        .nav-item { padding: 15px 20px; cursor: pointer; transition: 0.3s; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid rgba(255,255,255,0.1); font-size: 14px; }
+        .nav-item:hover, .nav-item.active { background: var(--mid-teal); }
+        .menu-toggle { position: fixed; left: 10px; top: 10px; background: var(--dark-teal); color: white; border: none; padding: 10px 12px; border-radius: 4px; cursor: pointer; z-index: 1100; font-size: 20px; }
+
+        /* Layout & Header Fixes */
+        .main-wrapper { margin-left: var(--nav-width); flex: 1; min-height: 100vh; transition: margin-left 0.3s ease; width: calc(100% - var(--nav-width)); }
+        .main-wrapper.full-width { margin-left: 0; width: 100%; }
+        
+        .main-header { background: var(--white); padding: 10px 10px 10px 60px; display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid var(--mid-teal); position: sticky; top: 0; z-index: 100; }
+        .logo { font-weight: bold; color: var(--mid-teal); font-size: 18px; }
+        
+        .search-box { background: #eee; padding: 5px 15px; border-radius: 20px; display: flex; flex: 1; margin: 0 15px; align-items: center; }
+        .search-box input { border: none; background: transparent; width: 100%; outline: none; font-size: 16px; }
+        
+        .auth-btn { background: var(--mid-teal); color: white; border: none; padding: 8px 15px; border-radius: 4px; cursor: pointer; font-weight: bold; }
+        .google-btn { background: white; color: #444; border: 1px solid #ddd; padding: 10px; width: 100%; border-radius: 4px; cursor: pointer; font-weight: bold; display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 10px; }
+
+        .cart-box { position: relative; cursor: pointer; font-size: 20px; color: var(--mid-teal); }
+        .cart-count { position: absolute; top: -10px; right: -10px; background: red; color: white; font-size: 10px; padding: 2px 6px; border-radius: 50%; }
+
+        /* Content Grids */
+        .hero-banner { background: var(--dark-teal); color: white; padding: 20px; text-align: center; }
+        .container { padding: 10px; }
+        .section-box { background: white; border: 2px solid var(--mid-teal); border-radius: 4px; overflow: hidden; margin-bottom: 15px; }
+        .title-bar { background: var(--dark-teal); color: white; padding: 12px; font-size: 14px; text-align: center; cursor: pointer; display: flex; justify-content: space-between; }
+        .product-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; padding: 10px; }
+        .product-item { text-align: center; background: #fff; border: 1px solid #eee; padding-bottom: 8px; border-radius: 4px; cursor: pointer; }
+        .product-item img { width: 100%; height: 100px; object-fit: contain; }
+        .add-btn { background: var(--mid-teal); color: white; border: none; padding: 8px; width: 90%; font-size: 11px; cursor: pointer; font-weight: bold; border-radius: 4px; margin-top: 5px; }
+
+        .content-page { display: none; padding: 15px; }
+        .filter-controls { background: white; padding: 10px; display: flex; gap: 10px; border-radius: 4px; border: 1px solid #ddd; margin-bottom: 15px; }
+        .filter-controls input { flex: 1; padding: 8px; border: 1px solid #ccc; border-radius: 4px; }
+
+        #authModal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); z-index: 5000; justify-content: center; align-items: center; }
+        .auth-card { background: white; padding: 30px; border-radius: 8px; width: 90%; max-width: 350px; text-align: center; }
+        .auth-card input { width: 100%; padding: 12px; margin-bottom: 10px; border: 1px solid #ddd; border-radius: 4px; box-sizing: border-box; }
+
+        #chatWidget { position: fixed; bottom: 20px; right: 20px; width: 300px; background: white; border-radius: 8px; box-shadow: 0 5px 15px rgba(0,0,0,0.3); z-index: 3000; display: none; flex-direction: column; }
+        #chatBody { height: 250px; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+        .msg { padding: 8px 12px; border-radius: 12px; max-width: 80%; font-size: 13px; }
+        .msg-customer { align-self: flex-end; background: var(--mid-teal); color: white; }
+        .msg-admin { align-self: flex-start; background: #eee; }
+        .chat-toggle { position: fixed; bottom: 20px; right: 20px; background: var(--mid-teal); color: white; width: 50px; height: 50px; border-radius: 50%; display: flex; justify-content: center; align-items: center; cursor: pointer; z-index: 2900; }
+    </style>
+</head>
+<body>
+
+    <button class="menu-toggle" onclick="toggleNav()"><i class="fas fa-bars"></i></button>
+
+    <nav class="side-nav" id="sideNav">
+        <div class="nav-item active" onclick="showPage('home')"><i class="fas fa-home"></i> Home</div>
+        <div class="nav-item" onclick="showPage('all')"><i class="fas fa-th"></i> All Products</div>
+        <div class="nav-item" onclick="showPage('cart')"><i class="fas fa-shopping-cart"></i> My Cart</div>
+        <div class="nav-item" onclick="showPage('active-orders')"><i class="fas fa-truck"></i> Active Orders</div>
+        <div class="nav-item" onclick="showPage('history')"><i class="fas fa-history"></i> History</div>
+        <div class="nav-item" onclick="showPage('complain')"><i class="fas fa-exclamation-circle"></i> Complaints</div>
+    </nav>
+
+    <div class="main-wrapper" id="mainWrapper">
+        <header class="main-header">
+            <div class="logo">COOLTECH</div>
+            <div class="search-box"><input type="text" id="mainSearch" placeholder="Quick search..." onkeyup="quickSearch(this.value)"></div>
+            <div style="display:flex; align-items:center; gap:15px;">
+                <div class="cart-box" onclick="showPage('cart')"><i class="fas fa-shopping-cart"></i><span class="cart-count" id="cartBadge">0</span></div>
+                <button id="authBtn" class="auth-btn" onclick="toggleAuthModal()">Login</button>
+            </div>
+        </header>
+
+        <div id="homePage" class="content-page" style="display: block;">
+            <div class="hero-banner"><h2>cooltech | Since 1989</h2><p>Premium AC & Refrigeration Parts</p></div>
+            <div class="container" id="home-categories"></div>
+        </div>
+
+        <div id="allPage" class="content-page">
+            <h3>Full Inventory</h3>
+            <div class="filter-controls"><input type="text" id="invSearch" placeholder="Search products or categories..." onkeyup="applyInventoryFilter(this.value)"></div>
+            <div class="product-grid" id="all-products-grid"></div>
+        </div>
+
+        <div id="cartPage" class="content-page">
+            <h3>Your Cart</h3>
+            <div id="cartList"></div>
+            <div id="cartTotalBox" style="display:none; padding:15px; border:2px solid var(--mid-teal); background:white; margin-top:10px;">
+                <p><b>Grand Total: <span id="cartTotal">0</span></b></p>
+                <input type="tel" id="custPhone" placeholder="Phone Number" style="width:100%; padding:10px; margin-bottom:5px;">
+                <input type="text" id="custAddress" placeholder="Delivery Address" style="width:100%; padding:10px; margin-bottom:10px;">
+                <button class="add-btn" style="width:100%; height:45px;" onclick="checkout()">PLACE ORDER</button>
+            </div>
+        </div>
+
+        <div id="active-ordersPage" class="content-page">
+            <h3>Active Orders</h3>
+            <div class="filter-controls"><input type="text" placeholder="Search Order ID or status..." onkeyup="searchList('activeOrdersList', this.value)"></div>
+            <div id="activeOrdersList"></div>
+        </div>
+
+        <div id="historyPage" class="content-page">
+            <h3>Order History</h3>
+            <div class="filter-controls"><input type="text" placeholder="Search past orders..." onkeyup="searchList('historyList', this.value)"></div>
+            <div id="historyList"></div>
+        </div>
+
+        <div id="complainPage" class="content-page">
+            <h3>Complaints & Support</h3>
+            <div style="background:white; padding:15px; border-radius:4px; border:1px solid #ddd;">
+                <input type="text" id="compSubject" placeholder="Subject" style="width:100%; padding:10px; margin-bottom:5px;">
+                <textarea id="compMsg" placeholder="Describe the issue..." style="width:100%; padding:10px; height:80px; margin-bottom:10px;"></textarea>
+                <button class="add-btn" onclick="submitComplaint()">Submit Ticket</button>
+            </div>
+            <div id="ticketList" style="margin-top:20px;"></div>
+        </div>
+    </div>
+
+    <div id="authModal">
+        <div class="auth-card">
+            <h3 id="authTitle">Welcome</h3>
+            <input type="email" id="authEmail" placeholder="Email">
+            <input type="password" id="authPass" placeholder="Password">
+            <button class="add-btn" style="height:45px;" onclick="handleAuth()">Continue</button>
+            <div style="margin:10px 0; color:#888;">OR</div>
+            <button class="google-btn" onclick="handleGoogleLogin()">
+                <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" width="18"> Google Login
+            </button>
+            <p onclick="switchAuthMode()" id="authSwitch" style="font-size:12px; color:var(--mid-teal); cursor:pointer; margin-top:15px;">New? Sign Up</p>
+            <button class="auth-btn" style="background:#888; margin-top:10px; width:100%;" onclick="toggleAuthModal()">Close</button>
+        </div>
+    </div>
+
+    <div id="chatToggle" class="chat-toggle" onclick="toggleChat()" style="display:none;"><i class="fas fa-comment"></i></div>
+    <div id="chatWidget">
+        <div style="background:var(--dark-teal); color:white; padding:10px; display:flex; justify-content:space-between;">
+            <span>Support Chat</span><i class="fas fa-times" onclick="toggleChat()"></i>
+        </div>
+        <div id="chatBody"></div>
+        <div style="display:flex; padding:10px; border-top:1px solid #eee;">
+            <input type="text" id="chatInput" placeholder="Message..." style="flex:1; border:1px solid #ddd; padding:5px;">
+            <button onclick="sendChatMessage()" style="border:none; background:none; color:var(--mid-teal);"><i class="fas fa-paper-plane"></i></button>
+        </div>
+    </div>
+
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyAvVse0sIm90wtTzs70zhpWEeS4iD5BDow",
+            authDomain: "cooltech-c1660.firebaseapp.com",
+            projectId: "cooltech-c1660",
+            storageBucket: "cooltech-c1660.firebasestorage.app",
+            messagingSenderId: "825947768486",
+            appId: "1:825947768486:web:84b0c7693325df659c9667",
+            databaseURL: "https://cooltech-c1660-default-rtdb.firebaseio.com"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+        const auth = firebase.auth();
+        const adminWhatsApp = "923123456789"; // UPDATE YOUR WHATSAPP HERE
+
+        let currentUser = null;
+        let cart = [];
+        let isSignUp = false;
+
+        auth.onAuthStateChanged(user => {
+            currentUser = user;
+            const btn = document.getElementById('authBtn');
+            const chatBtn = document.getElementById('chatToggle');
+            if (user) {
+                btn.innerText = "Logout";
+                btn.onclick = () => auth.signOut();
+                chatBtn.style.display = "flex";
+                syncUserData();
+            } else {
+                btn.innerText = "Login";
+                btn.onclick = () => toggleAuthModal();
+                chatBtn.style.display = "none";
+                document.getElementById('chatWidget').style.display = 'none';
+                clearPrivateSections();
+            }
+        });
+
+        function handleGoogleLogin() {
+            const provider = new firebase.auth.GoogleAuthProvider();
+            auth.signInWithPopup(provider).then(() => toggleAuthModal()).catch(e => alert(e.message));
+        }
+
+        function handleAuth() {
+            const email = document.getElementById('authEmail').value;
+            const pass = document.getElementById('authPass').value;
+            if(!email || !pass) return alert("All fields required");
+            if(isSignUp) auth.createUserWithEmailAndPassword(email, pass).then(() => toggleAuthModal()).catch(e => alert(e.message));
+            else auth.signInWithEmailAndPassword(email, pass).then(() => toggleAuthModal()).catch(e => alert(e.message));
+        }
+
+        function toggleAuthModal() { 
+            const m = document.getElementById('authModal');
+            m.style.display = (m.style.display === 'flex' ? 'none' : 'flex');
+        }
+
+        function switchAuthMode() {
+            isSignUp = !isSignUp;
+            document.getElementById('authTitle').innerText = isSignUp ? "Sign Up" : "Welcome";
+            document.getElementById('authSwitch').innerText = isSignUp ? "Have account? Login" : "New? Sign Up";
+        }
+
+        // --- INVENTORY LOADING ---
+        db.ref('products').on('value', snap => {
+            const home = document.getElementById('home-categories');
+            const allGrid = document.getElementById('all-products-grid');
+            home.innerHTML = ""; allGrid.innerHTML = "";
+            const products = snap.val();
+            if(!products) return;
+
+            const categories = {};
+            Object.keys(products).forEach(id => {
+                const p = products[id];
+                if(!categories[p.category]) categories[p.category] = [];
+                categories[p.category].push(p);
+            });
+
+            Object.keys(categories).forEach(cat => {
+                const section = document.createElement('div');
+                section.className = 'section-box';
+                section.innerHTML = `<h3 class="title-bar">${cat}</h3><div class="product-grid"></div>`;
+                const grid = section.querySelector('.product-grid');
+                categories[cat].forEach(p => {
+                    const card = `<div class="product-item">
+                        <img src="${p.img}" onerror="this.src='https://via.placeholder.com/100'">
+                        <p><b>${p.name}</b></p><p>Rs ${p.price}</p>
+                        <button class="add-btn" onclick="addToCart('${p.name}', ${p.price})">Add to Cart</button>
+                    </div>`;
+                    grid.innerHTML += card;
+                    allGrid.innerHTML += card;
+                });
+                home.appendChild(section);
+            });
+        });
+
+        // --- PRIVATE USER DATA ---
+        function syncUserData() {
+            const uid = currentUser.uid;
+            
+            // Sync Orders
+            db.ref('orders').on('value', snap => {
+                const active = document.getElementById('activeOrdersList');
+                const history = document.getElementById('historyList');
+                active.innerHTML = ""; history.innerHTML = "";
+                if(snap.val()) {
+                    Object.values(snap.val()).forEach(o => {
+                        if(o.userId === uid) {
+                            const html = `<div class="order-item" style="padding:10px; background:white; margin-bottom:5px; border-left:4px solid var(--mid-teal);"><b>#${o.orderID}</b> - ${o.status}<br><small>${o.items}</small></div>`;
+                            if(o.status === "Delivered" || o.status === "Cancelled") history.innerHTML += html;
+                            else active.innerHTML += html;
+                        }
+                    });
+                }
+            });
+
+            // Sync Chat
+            db.ref(`chats/${uid}`).on('value', snap => {
+                const body = document.getElementById('chatBody');
+                body.innerHTML = "";
+                if(snap.val()) Object.values(snap.val()).forEach(m => {
+                    body.innerHTML += `<div class="msg ${m.sender==='customer'?'msg-customer':'msg-admin'}">${m.text}</div>`;
+                });
+                body.scrollTop = body.scrollHeight;
+            });
+        }
+
+        function clearPrivateSections() {
+            const ids = ['activeOrdersList', 'historyList', 'ticketList', 'cartList'];
+            ids.forEach(id => document.getElementById(id).innerHTML = `<div style="text-align:center; padding:20px; color:#999;">Login to access this page</div>`);
+        }
+
+        // --- CART & SEARCH ---
+        function addToCart(n, p) { 
+            if(!currentUser) return toggleAuthModal();
+            cart.push({name: n, price: p}); 
+            document.getElementById('cartBadge').innerText = cart.length; 
+            renderCart();
+        }
+
+        function renderCart() {
+            const list = document.getElementById('cartList');
+            list.innerHTML = cart.map((item, i) => `<div style="padding:10px; background:white; margin-bottom:5px;">${item.name} <span onclick="removeItem(${i})" style="color:red; float:right; cursor:pointer;">Remove</span></div>`).join("");
+            const total = cart.reduce((s, i) => s + i.price, 0) + (cart.length * 120);
+            document.getElementById('cartTotal').innerText = "Rs " + total;
+            document.getElementById('cartTotalBox').style.display = cart.length > 0 ? 'block' : 'none';
+        }
+
+        function removeItem(i) { cart.splice(i,1); document.getElementById('cartBadge').innerText = cart.length; renderCart(); }
+
+        function checkout() {
+            const phone = document.getElementById('custPhone').value;
+            const address = document.getElementById('custAddress').value;
+            if(!phone || !address) return alert("Details required");
+            const orderId = Math.floor(1000 + Math.random() * 9000);
+            const total = cart.reduce((s, i) => s + i.price, 0) + (cart.length * 120);
+            const items = cart.map(i => i.name).join(", ");
+            
+            db.ref('orders').push({ userId: currentUser.uid, orderID: orderId, items, total, status: "Pending", timestamp: Date.now() })
+            .then(() => {
+                const msg = encodeURIComponent(`*COOLTECH ORDER*\nID: #${orderId}\nItems: ${items}\nTotal: Rs ${total}\nAddress: ${address}`);
+                window.location.href = `https://api.whatsapp.com/send?phone=${adminWhatsApp}&text=${msg}`;
+                cart = []; renderCart();
+            });
+        }
+
+        function toggleNav() { 
+            document.getElementById('sideNav').classList.toggle('hidden'); 
+            document.getElementById('mainWrapper').classList.toggle('full-width'); 
+        }
+
+        function showPage(id) {
+            document.querySelectorAll('.content-page').forEach(p => p.style.display = 'none');
+            document.getElementById(id + 'Page').style.display = 'block';
+        }
+
+        function applyInventoryFilter(v) {
+            const q = v.toLowerCase();
+            document.querySelectorAll('#all-products-grid .product-item').forEach(i => {
+                i.style.display = i.innerText.toLowerCase().includes(q) ? "block" : "none";
+            });
+        }
+
+        function searchList(listId, v) {
+            const q = v.toLowerCase();
+            const items = document.getElementById(listId).children;
+            for(let item of items) item.style.display = item.innerText.toLowerCase().includes(q) ? "block" : "none";
+        }
+
+        function quickSearch(v) { showPage('all'); applyInventoryFilter(v); }
+
+        function toggleChat() {
+            const w = document.getElementById('chatWidget');
+            w.style.display = (w.style.display === 'flex' ? 'none' : 'flex');
+        }
+
+        function sendChatMessage() {
+            const input = document.getElementById('chatInput');
+            if(input.value.trim()) db.ref(`chats/${currentUser.uid}`).push({ sender: 'customer', text: input.value, timestamp: Date.now() });
+            input.value = "";
+        }
+    </script>
+</body>
+</html>

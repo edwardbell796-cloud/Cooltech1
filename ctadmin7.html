@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CoolTech Admin | Control Center</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root {
+            --dark-teal: #004d40;
+            --mid-teal: #00695c;
+            --admin-gold: #ffc107;
+            --white: #ffffff;
+            --nav-width: 240px;
+        }
+
+        body { margin: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f0f2f5; display: flex; transition: 0.3s; }
+
+        /* Sidebar */
+        .sidebar { width: var(--nav-width); background: var(--dark-teal); color: white; height: 100vh; position: fixed; display: flex; flex-direction: column; padding-top: 20px; z-index: 1000; transition: transform 0.3s ease; }
+        .sidebar.hidden { transform: translateX(-100%); }
+        
+        .sidebar-header { padding: 20px; text-align: center; background: rgba(0,0,0,0.2); font-weight: bold; font-size: 1.2rem; border-bottom: 1px solid rgba(255,255,255,0.1); margin-bottom: 10px; }
+        .sidebar-header span { color: var(--admin-gold); }
+        
+        .nav-item { padding: 15px 25px; cursor: pointer; transition: 0.3s; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid rgba(255,255,255,0.05); }
+        .nav-item:hover, .nav-item.active { background: var(--mid-teal); border-left: 4px solid var(--admin-gold); }
+
+        .menu-toggle-btn { position: fixed; left: 10px; top: 10px; background: var(--dark-teal); color: white; border: none; padding: 10px 15px; border-radius: 4px; cursor: pointer; z-index: 1100; display: none; }
+        .sidebar.hidden + .main-content .menu-toggle-btn { display: block; }
+
+        /* Main Content */
+        .main-content { margin-left: var(--nav-width); flex: 1; padding: 30px; min-height: 100vh; transition: margin-left 0.3s ease; }
+        .main-content.full-width { margin-left: 0; }
+        
+        .header { display: flex; flex-direction: column; margin-bottom: 30px; border-bottom: 1px solid #ddd; padding-bottom: 15px;}
+        .header-top { display: flex; justify-content: space-between; align-items: center; }
+        .header-sub { font-size: 13px; color: #666; margin-top: 5px; display: flex; gap: 15px; }
+        
+        .card { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); margin-bottom: 25px; }
+        .card-title { font-size: 1.1rem; font-weight: bold; margin-bottom: 15px; color: var(--dark-teal); display: flex; align-items: center; gap: 10px; }
+
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-size: 14px; font-weight: 600; }
+        input, select, textarea { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 4px; box-sizing: border-box; font-family: inherit; }
+        
+        .paste-area { border: 2px dashed #ccc; padding: 20px; text-align: center; color: #666; border-radius: 8px; cursor: pointer; background: #fafafa; transition: 0.3s; }
+        .preview-img { max-height: 80px; margin: 5px; border-radius: 4px; border: 1px solid #ddd; }
+
+        .btn-admin { background: var(--dark-teal); color: white; border: none; padding: 8px 15px; border-radius: 4px; cursor: pointer; font-weight: bold; font-size: 12px; }
+        .btn-admin:hover { background: var(--mid-teal); }
+        .btn-cancel { background: #dc3545; }
+        .btn-progress { background: #007bff; }
+        
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { text-align: left; padding: 12px; border-bottom: 1px solid #eee; }
+        th { background: #f8f9fa; font-size: 14px; }
+        .status-badge { padding: 4px 8px; border-radius: 12px; font-size: 11px; font-weight: bold; text-transform: uppercase; }
+        .status-completed { background: #d4edda; color: #155724; }
+        .status-cancelled { background: #f8d7da; color: #721c24; }
+
+        .chat-layout { display: grid; grid-template-columns: 250px 1fr; height: 500px; border: 1px solid #ddd; border-radius: 8px; overflow: hidden; }
+        .user-list { border-right: 1px solid #ddd; background: #f8f9fa; overflow-y: auto; }
+        .user-item { padding: 15px; border-bottom: 1px solid #eee; cursor: pointer; font-size: 14px; }
+        .user-item:hover, .user-item.active { background: white; border-left: 4px solid var(--mid-teal); }
+        
+        .chat-window { display: flex; flex-direction: column; background: white; }
+        .chat-messages { flex: 1; padding: 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; background: #f9f9f9; }
+        .msg { max-width: 70%; padding: 10px; border-radius: 8px; font-size: 14px; }
+        .msg-customer { align-self: flex-start; background: #e9ecef; }
+        .msg-admin { align-self: flex-end; background: var(--mid-teal); color: white; }
+
+        .chat-input { display: flex; padding: 15px; border-top: 1px solid #eee; gap: 10px; }
+
+        .complaint-card { border: 1px solid #eee; padding: 15px; border-radius: 8px; margin-bottom: 10px; background: #fff; }
+        .complaint-header { display: flex; justify-content: space-between; border-bottom: 1px solid #f9f9f9; padding-bottom: 10px; margin-bottom: 10px; }
+        .ticket-id { font-weight: bold; color: var(--mid-teal); }
+        
+        .content-section { display: none; }
+        .active-section { display: block; }
+    </style>
+</head>
+<body>
+
+    <div class="sidebar" id="adminSidebar">
+        <div class="sidebar-header" id="sidebarBrand">COOL<span>TECH</span> ADMIN</div>
+        <div class="nav-item active" onclick="showSection('orders')"><i class="fas fa-shopping-cart"></i> Live Orders</div>
+        <div class="nav-item" onclick="showSection('riders')"><i class="fas fa-motorcycle"></i> Delivery Riders</div>
+        <div class="nav-item" onclick="showSection('history')"><i class="fas fa-history"></i> Order History</div>
+        <div class="nav-item" onclick="showSection('inventory')"><i class="fas fa-boxes"></i> Inventory</div>
+        <div class="nav-item" onclick="showSection('chats')"><i class="fas fa-comments"></i> Support Chat</div>
+        <div class="nav-item" onclick="showSection('complaints')"><i class="fas fa-exclamation-circle"></i> Complain Section</div>
+        <div class="nav-item" onclick="showSection('settings')"><i class="fas fa-cog"></i> Settings</div>
+        
+        <div class="nav-item" onclick="toggleAdminNav()" style="margin-top: auto; background: rgba(0,0,0,0.3);">
+            <i class="fas fa-chevron-left"></i> Hide Menu
+        </div>
+    </div>
+
+    <div class="main-content" id="adminMain">
+        <button class="menu-toggle-btn" id="showBtn" onclick="toggleAdminNav()" style="display: none;">
+            <i class="fas fa-bars"></i>
+        </button>
+
+        <div class="header">
+            <div class="header-top">
+                <h2 id="section-title">Order Dashboard</h2>
+                <div id="admin-info">Administrator Access</div>
+            </div>
+            <div class="header-sub">
+                <span id="headPhone"></span>
+                <span id="headAddress"></span>
+            </div>
+        </div>
+
+        <div id="complaintsSection" class="content-section">
+            <div class="card">
+                <div class="card-title"><i class="fas fa-ticket-alt"></i> Active Complaint Tickets</div>
+                <div id="adminComplaintList"><p style="color: #999; text-align: center;">No active tickets</p></div>
+            </div>
+        </div>
+
+        <div id="settingsSection" class="content-section">
+            <div class="card">
+                <div class="card-title"><i class="fas fa-tools"></i> Global Settings</div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                    <div class="form-group"><label>Admin WhatsApp (923...)</label><input type="text" id="setAdminPhone"></div>
+                    <div class="form-group"><label>Business Name</label><input type="text" id="setBusinessName"></div>
+                    <div class="form-group"><label>Complaint Email</label><input type="email" id="setAdminEmail"></div>
+                    <div class="form-group"><label>Header Phone</label><input type="text" id="setHeadPhone"></div>
+                    <div class="form-group" style="grid-column: span 2;"><label>Business Address</label><textarea id="setAddress" rows="2"></textarea></div>
+                </div>
+                <button class="btn-admin" onclick="saveSettings()">Save Configuration</button>
+            </div>
+        </div>
+
+        <div id="ordersSection" class="content-section active-section">
+            <div class="card">
+                <div class="card-title"><i class="fas fa-truck"></i> Live Orders</div>
+                <table>
+                    <thead><tr><th>Order ID</th><th>Status</th><th>Assign Rider</th><th>Actions</th></tr></thead>
+                    <tbody id="adminOrderList"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div id="ridersSection" class="content-section">
+            <div class="card">
+                <div class="card-title"><i class="fas fa-search"></i> Search Registered Riders</div>
+                <input type="text" id="riderSearch" placeholder="Search..." onkeyup="filterRiders()" style="margin-bottom: 20px;">
+                <table><thead><tr><th>Rider Name</th><th>WhatsApp Number</th><th>Action</th></tr></thead><tbody id="registeredRidersList"></tbody></table>
+            </div>
+            <div class="card">
+                <div class="card-title"><i class="fas fa-user-plus"></i> Register New Rider</div>
+                <div style="display: flex; gap: 15px;">
+                    <input type="text" id="riderName" placeholder="Rider Name">
+                    <input type="text" id="riderPhone" placeholder="WhatsApp No">
+                    <button class="btn-admin" onclick="registerRider()">Register Rider</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="historySection" class="content-section">
+            <div class="card">
+                <div class="card-title"><i class="fas fa-archive"></i> Order History</div>
+                <table><thead><tr><th>Order ID</th><th>Items</th><th>Final Status</th><th>Date</th></tr></thead><tbody id="adminHistoryList"></tbody></table>
+            </div>
+        </div>
+
+        <div id="inventorySection" class="content-section">
+            <div class="card">
+                <div class="card-title"><i class="fas fa-plus-circle"></i> Create Product</div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                    <div class="form-group"><label>Product Name</label><input type="text" id="prodName"></div>
+                    <div class="form-group"><label>Category</label><select id="prodCat"><option value="Refrigerants, Controls and Parts">Refrigerants, Controls and Parts</option><option value="Copper & Fittings">Copper & Fittings</option><option value="Units & Coils">Units & Coils</option></select></div>
+                    <div class="form-group"><label>Price (Rs)</label><input type="number" id="prodPrice"></div>
+                    <div class="form-group"><label>Stock Status</label><select id="prodStock"><option value="in">In Stock</option><option value="out">Out of Stock</option></select></div>
+                    <div class="form-group" style="grid-column: span 2;">
+                        <label>Images (Click to browse or Long-press to Paste)</label>
+                        <input type="file" id="mobileFileSelect" accept="image/*" multiple style="display: none;" onchange="handleMobileUpload(this)">
+                        <div class="paste-area" id="imagePasteZone" onclick="document.getElementById('mobileFileSelect').click()">
+                            Tap to browse / Long-press to paste
+                            <div id="previewContainer"></div>
+                        </div>
+                    </div>
+                    <div class="form-group" style="grid-column: span 2;"><label>Description</label><textarea id="prodDesc" rows="4"></textarea></div>
+                </div>
+                <button class="btn-admin" onclick="addProduct()">Publish Product</button>
+            </div>
+            <div class="card">
+                <div class="card-title"><i class="fas fa-warehouse"></i> Live Stock</div>
+                <table><thead><tr><th>Product</th><th>Category</th><th>Status</th><th>Action</th></tr></thead><tbody id="adminStockList"></tbody></table>
+            </div>
+        </div>
+
+        <div id="chatsSection" class="content-section">
+            <div class="card">
+                <div class="card-title"><i class="fas fa-headset"></i> Support Center</div>
+                <div class="chat-layout">
+                    <div class="user-list" id="activeChatUsers"></div>
+                    <div class="chat-window"><div class="chat-messages" id="adminChatContainer"></div><div class="chat-input"><input type="text" id="adminChatInput"><button class="btn-admin" onclick="sendAdminReply()">Send</button></div></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyAvVse0sIm90wtTzs70zhpWEeS4iD5BDow",
+            authDomain: "cooltech-c1660.firebaseapp.com",
+            projectId: "cooltech-c1660",
+            storageBucket: "cooltech-c1660.firebasestorage.app",
+            messagingSenderId: "825947768486",
+            appId: "1:825947768486:web:84b0c7693325df659c9667",
+            databaseURL: "https://cooltech-c1660-default-rtdb.firebaseio.com"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+
+        let ridersList = {};
+        let selectedCustomerId = null;
+        let uploadedImages = [];
+        let globalAdminPhone = "923123456789";
+
+        // --- SETTINGS SYNC ---
+        db.ref('settings').on('value', snap => {
+            const data = snap.val();
+            if(data) {
+                globalAdminPhone = data.adminPhone || globalAdminPhone;
+                document.getElementById('setAdminPhone').value = data.adminPhone || "";
+                document.getElementById('setBusinessName').value = data.businessName || "";
+                document.getElementById('setAdminEmail').value = data.adminEmail || "";
+                document.getElementById('setHeadPhone').value = data.headerPhone || "";
+                document.getElementById('setAddress').value = data.address || "";
+                if(data.businessName) document.getElementById('sidebarBrand').innerHTML = `${data.businessName}<span> ADMIN</span>`;
+                if(data.headerPhone) document.getElementById('headPhone').innerHTML = `<i class="fas fa-phone-alt"></i> ${data.headerPhone}`;
+                if(data.address) document.getElementById('headAddress').innerHTML = `<i class="fas fa-map-marker-alt"></i> ${data.address}`;
+            }
+        });
+
+        function saveSettings() {
+            db.ref('settings').set({
+                adminPhone: document.getElementById('setAdminPhone').value,
+                businessName: document.getElementById('setBusinessName').value,
+                adminEmail: document.getElementById('setAdminEmail').value,
+                headerPhone: document.getElementById('setHeadPhone').value,
+                address: document.getElementById('setAddress').value
+            }).then(() => alert("Settings Updated!"));
+        }
+
+        // --- COMPLAIN TICKETS LOGIC ---
+        db.ref('complaints').on('value', snap => {
+            const list = document.getElementById('adminComplaintList');
+            list.innerHTML = "";
+            const data = snap.val();
+            if(!data) { list.innerHTML = `<p style="color: #999; text-align: center;">No active tickets</p>`; return; }
+            Object.keys(data).forEach(key => {
+                const c = data[key];
+                list.innerHTML += `
+                    <div class="complaint-card">
+                        <div class="complaint-header"><span class="ticket-id">Ticket: #${key.slice(-5).toUpperCase()}</span><small>${new Date(c.timestamp).toLocaleString()}</small></div>
+                        <p><b>User:</b> ${c.userName} (${c.userPhone})</p>
+                        <p><b>Issue:</b> ${c.message}</p>
+                        <div style="display: flex; gap: 10px; margin-top: 10px;">
+                            <button class="btn-admin" onclick="resolveTicket('${key}')">Mark Resolved</button>
+                            <button class="btn-admin btn-progress" onclick="window.open('https://wa.me/${c.userPhone.replace(/\D/g,'')}', '_blank')">WhatsApp User</button>
+                        </div>
+                    </div>`;
+            });
+        });
+
+        function resolveTicket(key) { if(confirm("Mark this ticket as resolved?")) db.ref('complaints/' + key).remove(); }
+
+        // --- IMAGE SYSTEM (Paste + Mobile Support) ---
+        function handleMobileUpload(input) {
+            if (input.files) {
+                Array.from(input.files).forEach(file => {
+                    const reader = new FileReader();
+                    reader.onload = (ev) => addImageToPreview(ev.target.result);
+                    reader.readAsDataURL(file);
+                });
+            }
+        }
+
+        document.getElementById('imagePasteZone').addEventListener('paste', (e) => {
+            const items = (e.clipboardData || e.originalEvent.clipboardData).items;
+            for (let i in items) {
+                if (items[i].kind === 'file') {
+                    const reader = new FileReader();
+                    reader.onload = (ev) => addImageToPreview(ev.target.result);
+                    reader.readAsDataURL(items[i].getAsFile());
+                }
+            }
+        });
+
+        function addImageToPreview(dataUri) {
+            uploadedImages.push(dataUri);
+            const img = document.createElement('img'); img.src = dataUri; img.className = 'preview-img';
+            document.getElementById('previewContainer').appendChild(img);
+        }
+
+        // --- PRODUCT MANAGEMENT ---
+        function deleteProduct(key) {
+            if(confirm("Permanently delete this product?")) db.ref('products/' + key).remove();
+        }
+
+        db.ref('products').on('value', snap => {
+            const list = document.getElementById('adminStockList'); list.innerHTML = "";
+            if(snap.val()) Object.keys(snap.val()).forEach(key => {
+                const p = snap.val()[key];
+                list.innerHTML += `<tr><td>${p.name}</td><td>${p.category}</td><td>${p.stock}</td><td style="display:flex;gap:5px;"><button class="btn-admin" onclick="db.ref('products/${key}').update({stock:'${p.stock==='in'?'out':'in'}'})">Toggle</button><button class="btn-admin btn-cancel" onclick="deleteProduct('${key}')">Delete</button></td></tr>`;
+            });
+        });
+
+        // --- GENERAL UI FUNCTIONS ---
+        function toggleAdminNav() {
+            const sidebar = document.getElementById('adminSidebar');
+            sidebar.classList.toggle('hidden');
+            document.getElementById('adminMain').classList.toggle('full-width');
+            document.getElementById('showBtn').style.display = sidebar.classList.contains('hidden') ? 'block' : 'none';
+        }
+
+        function showSection(id) {
+            document.querySelectorAll('.content-section').forEach(s => s.classList.remove('active-section'));
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            document.getElementById(id + 'Section').classList.add('active-section');
+            document.getElementById('section-title').innerText = id.charAt(0).toUpperCase() + id.slice(1);
+        }
+
+        function registerRider() {
+            const name = document.getElementById('riderName').value;
+            const phone = document.getElementById('riderPhone').value;
+            if(!name || !phone) return alert("Enter rider details");
+            db.ref('riders').push({ name, phone }).then(() => {
+                alert("Rider Registered!");
+                document.getElementById('riderName').value = ""; document.getElementById('riderPhone').value = "";
+            });
+        }
+
+        db.ref('riders').on('value', snap => {
+            ridersList = snap.val() || {};
+            const table = document.getElementById('registeredRidersList'); table.innerHTML = "";
+            Object.keys(ridersList).forEach(key => {
+                const r = ridersList[key];
+                table.innerHTML += `<tr class="rider-row"><td>${r.name}</td><td>${r.phone}</td><td><button class="btn-admin btn-cancel" onclick="db.ref('riders/${key}').remove()">Remove</button></td></tr>`;
+            });
+            updateOrderList(); 
+        });
+
+        function filterRiders() {
+            const search = document.getElementById('riderSearch').value.toLowerCase();
+            document.querySelectorAll('.rider-row').forEach(row => {
+                const text = row.innerText.toLowerCase();
+                row.style.display = text.includes(search) ? "" : "none";
+            });
+        }
+
+        db.ref('orders').on('value', () => updateOrderList());
+
+        function updateOrderList() {
+            db.ref('orders').once('value', snap => {
+                const list = document.getElementById('adminOrderList'); list.innerHTML = "";
+                const orders = snap.val();
+                if(orders) {
+                    Object.keys(orders).forEach(key => {
+                        const o = orders[key];
+                        let riderOptions = `<option value="">Select Rider</option>`;
+                        Object.keys(ridersList).forEach(rKey => { riderOptions += `<option value="${ridersList[rKey].phone}">${ridersList[rKey].name}</option>`; });
+                        list.innerHTML += `<tr><td><b>#${o.orderID}</b><br><small>${o.items}</small></td><td><span class="status-badge status-${o.status.toLowerCase()}">${o.status}</span></td><td><select id="sel-${key}" style="width:auto; padding:5px;">${riderOptions}</select><button onclick="sendToWhatsApp('${key}', '${o.orderID}')" style="border:none; background:none; color:green; cursor:pointer;"><i class="fab fa-whatsapp" style="font-size:20px;"></i></button></td><td><button class="btn-admin btn-progress" onclick="db.ref('orders/${key}').update({status:'In Progress'})">Start</button><button class="btn-admin" onclick="finalizeOrder('${key}', 'Completed')">Done</button><button class="btn-admin btn-cancel" onclick="finalizeOrder('${key}', 'Cancelled')">X</button></td></tr>`;
+                    });
+                }
+            });
+        }
+
+        function finalizeOrder(key, status) {
+            db.ref('orders/' + key).once('value', snap => {
+                const orderData = snap.val();
+                if(orderData) {
+                    orderData.status = status; orderData.completedDate = new Date().toLocaleString();
+                    db.ref('history').push(orderData).then(() => db.ref('orders/' + key).remove());
+                }
+            });
+        }
+
+        db.ref('history').on('value', snap => {
+            const list = document.getElementById('adminHistoryList'); list.innerHTML = "";
+            if(snap.val()) Object.values(snap.val()).reverse().forEach(o => {
+                list.innerHTML += `<tr><td>#${o.orderID}</td><td><small>${o.items}</small></td><td><span class="status-badge status-${o.status.toLowerCase()}">${o.status}</span></td><td><small>${o.completedDate}</small></td></tr>`;
+            });
+        });
+
+        function sendToWhatsApp(key, orderID) {
+            const phone = document.getElementById('sel-' + key).value;
+            if(!phone) return alert("Please select a rider first!");
+            const cleanPhone = phone.replace(/\D/g, '');
+            const msg = `CoolTech Dispatch: New Order assigned!\nOrder ID: #${orderID}\nPlease check your dashboard.`;
+            const waUrl = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(msg)}`;
+            const win = window.open(waUrl, '_blank');
+            if (!win) window.location.href = waUrl;
+        }
+
+        function addProduct() {
+            const name = document.getElementById('prodName').value;
+            const price = document.getElementById('prodPrice').value;
+            if(!name || !price || uploadedImages.length === 0) return alert("Missing Info");
+            const product = { name, category: document.getElementById('prodCat').value, price: parseInt(price), img: uploadedImages[0], gallery: uploadedImages.slice(1), description: document.getElementById('prodDesc').value, stock: document.getElementById('prodStock').value, timestamp: Date.now() };
+            db.ref('products').push(product).then(() => {
+                alert("Published!"); uploadedImages = []; document.getElementById('previewContainer').innerHTML = "";
+                document.getElementById('prodName').value = ""; document.getElementById('prodPrice').value = ""; document.getElementById('prodDesc').value = "";
+            });
+        }
+
+        db.ref('chats').on('value', snap => {
+            const userList = document.getElementById('activeChatUsers'); userList.innerHTML = "";
+            if(snap.val()) Object.keys(snap.val()).forEach(id => { userList.innerHTML += `<div class="user-item" onclick="loadUserChat('${id}')">${id}</div>`; });
+        });
+
+        function loadUserChat(id) {
+            selectedCustomerId = id;
+            db.ref('chats/' + id).on('value', snap => {
+                const cont = document.getElementById('adminChatContainer'); cont.innerHTML = "";
+                if(snap.val()) Object.values(snap.val()).forEach(m => {
+                    const d = document.createElement('div'); d.className = `msg ${m.sender==='customer'?'msg-customer':'msg-admin'}`; d.innerText = m.text; cont.appendChild(d);
+                });
+            });
+        }
+
+        function sendAdminReply() {
+            const input = document.getElementById('adminChatInput');
+            if(selectedCustomerId && input.value) db.ref('chats/'+selectedCustomerId).push({sender:'admin', text:input.value, timestamp:Date.now()});
+            input.value = "";
+        }
+    </script>
+</body>
+</html>
